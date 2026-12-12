@@ -1,0 +1,70 @@
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index 9ee3e706..4c451637 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -18,31 +18,36 @@
+ 
+     <!-- Apps pinned to the dock row at the bottom, in this order. Missing apps are skipped. -->
+     <string-array name="dock_apps">
+-        <item>com.netflix.ninja</item>
+-        <item>com.amazon.amazonvideo.livingroom</item>
++        <item>com.tcl.tv</item>
+         <item>com.google.android.youtube.tv</item>
+-        <item>in.startv.hotstar</item>
++        <item>com.android.vending</item>
++        <item>com.android.tv.settings</item>
+     </string-array>
+     <!-- With fewer dock_apps than columns (or a dock app that is not installed), the free dock slots take
+          the first grid apps, so the dock never shows a gap. false leaves them empty (#162); a theme can
+          set "fill_dock": false. -->
+-    <bool name="fill_dock">true</bool>
++    <bool name="fill_dock">false</bool>
+ 
+     <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
+     <string-array name="hidden_apps">
+-        <item>com.mediatek.wwtv.tvcenter</item>
+-        <item>com.mitv.gallery</item>
++        <item>com.tcl.dashboard</item>
++        <item>com.tcl.suspension</item>
++        <item>com.tcl.guard</item>
++        <item>com.tcl.exhibit</item>
++        <item>com.tcl.ocean.instructions</item>
++        <item>com.tcl.ui_mediaCenter</item>
++        <item>com.tcl.t_solo</item>
+     </string-array>
+ 
+     <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
+-    <string name="live_tv_package" translatable="false">com.mediatek.wwtv.tvcenter</string>
++    <string name="live_tv_package" translatable="false">com.tcl.tv</string>
+ 
+     <!-- Open the Live TV app above the first time Home comes up after the TV is switched on, for sets that are
+          mostly used for broadcast TV. Once per boot: Home after that stays Home. Can also be set with
+          "boot_to_live_tv": true in a theme's config.json. When launch_actions below gives live_tv_package an
+          "input:<id>" target, that input opens instead, as the tile does: for a Live TV app that starts on the
+          empty tuner at every boot ("please scan channels") while the set is used on an HDMI input. -->
+-    <bool name="boot_to_live_tv">false</bool>
++    <bool name="boot_to_live_tv">true</bool>
+ 
+     <!-- An "Open on start" row in Launcher settings: pick any app on the TV, and the first time Home comes up
+          after the TV starts it opens that app instead. Once per boot, like boot_to_live_tv (which wins when
+@@ -85,14 +90,20 @@
+          opens that URI in the package instead (ACTION_VIEW): Bbox TV's live channels are
+          fr.bouyguestelecom.tv.bbui=view:bbox://live. -->
+     <string-array name="launch_actions">
++        <item>com.tcl.tv=input:com.tcl.tvinput/.TvPassThroughService/HDMI100004</item>
++        <item>com.android.tv.settings=input:com.tcl.tvinput/.TvPassThroughService/HDMI200008</item>
+     </string-array>
+ 
+     <!-- A tile's name instead of the app's own: "package=Name". It also shows above the dock. -->
+     <string-array name="app_labels">
++        <item>com.tcl.tv=Apple TV</item>
++        <item>com.android.tv.settings=Xbox</item>
+     </string-array>
+     <!-- A tile's artwork instead of the app's banner: "package=drawable", a banner_* drawable bundled with the
+          launcher (res/drawable). banner_tv is a magenta field with the Live TV glyph. -->
+     <string-array name="app_banners">
++        <item>com.tcl.tv=banner_appletv</item>
++        <item>com.android.tv.settings=banner_xbox</item>
+     </string-array>
+ 
+     <!-- TVs with no TvInputManager have no HDMI list to read, but their own source-selection panel

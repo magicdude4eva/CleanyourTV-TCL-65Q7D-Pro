@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Apply this setup to a TCL 65Q7D Pro (Google TV 14). Read README.md first.
+# Usage: TV_HOST=<tv ip> scripts/apply.sh <path to a cleanyourtv clone at commit e63c7208>
+# Needs: ADB debugging on, JDK 17, Android SDK 34 (JAVA_HOME, ANDROID_HOME), python3.
+set -euo pipefail
+FILES="$(cd "$(dirname "$0")/../files" && pwd)"
+: "${TV_HOST:?set TV_HOST to the IP address of your TV}"
+export TV_HOST
+cd "${1:?usage: apply.sh <path to cleanyourtv clone>}"
+[ -x tools/venv/bin/python ] || { python3 -m venv tools/venv && tools/venv/bin/pip install -q -r tools/requirements.txt; }
+
+# 1. Patch the launcher first, so a mismatch stops the run before anything changes on the TV.
+git apply "$FILES/launcher-config.patch" "$FILES/launcher-clockscene.patch"
+cp "$FILES"/{banner_appletv,ic_appletv,banner_xbox,ic_xbox}.xml launcher/app/src/main/res/drawable/
+
+# 2. Debloat: disable only, nothing is uninstalled. The stock launcher is left to step 3.
+#    disable.sh keeps the setup wizard enabled if your Wi-Fi network depends on it.
+list="$(mktemp)"
+grep -vx 'com.google.android.apps.tv.launcherx' "$FILES/disabled-list.txt" > "$list"
+tools/disable.sh "$list"
+rm -f "$list"
+
+# 3. Build, install, make it Home. This disables the stock launcher once the new one is Home.
+(cd launcher && INPUT_KEY_SERVICE=1 ./build-and-install.sh)
+
+# 4. Theme (ridgelines wallpapers from CleanYourTV, plus the settings in this repo).
+theme="$(mktemp -d)"
+cp -r themes/ridgelines/wallpapers themes/ridgelines/CREDITS.md "$theme/"
+cp "$FILES/theme-ridgelines-config.json" "$theme/config.json"
+tools/theme.sh "$theme"
