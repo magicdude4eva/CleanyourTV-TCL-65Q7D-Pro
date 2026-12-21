@@ -88,6 +88,37 @@ The theme hides the add-on's tile. To change the city later, turn on debugging a
 `TV_HOST=<tv ip> tools/venv/bin/python tools/tv.py 'am start -n io.github.sumyabazar1.weather/.WeatherActivity'` in the
 CleanYourTV clone.
 
+## Themes and screensavers
+
+Made for this TV, to share. All of it is drawn from code: no photos, no artwork by others.
+
+| Theme | |
+|---|---|
+| [Grand Tour Austria](themes/grand-tour-austria) | Travel posters of the nine provinces with their landmarks, the Semmering viaduct and the Großglockner, each in the morning, evening and at night |
+
+![Grand Tour Austria](docs/grand-tour-austria.jpg)
+
+```bash
+TV_HOST=<tv ip> scripts/theme.sh <cleanyourtv clone> grand-tour-austria
+```
+
+The script adds the dock, keys and weather of [files/theme-ridgelines-config.json](files/theme-ridgelines-config.json).
+For another TV, push the theme's folder with CleanYourTV's own `tools/theme.sh`.
+
+| | |
+|---|---|
+| ![Night Train](addons/night-train/preview.gif) | ![Orrery](addons/orrery/preview.gif) |
+| **[Night Train](addons/night-train)**: the view from a sleeping car going round Austria. On the hour it stands at one of 26 places, landmarks in the window; mind the bats in the Koralm tunnel | **[Orrery](addons/orrery)**: the planets where they are today, then the sky above you tonight |
+| ![Marble Clock](addons/marble-clock/preview.gif) | ![Cuckoo Clock](addons/cuckoo-clock/preview.gif) |
+| **[Marble Clock](addons/marble-clock)**: a rolling-ball clock, one marble a minute | **[Cuckoo Clock](addons/cuckoo-clock)**: a chalet clock that calls the hours |
+
+```bash
+TV_HOST=<tv ip> scripts/addon.sh <cleanyourtv clone> night-train
+```
+
+The moving pictures are drawn on a computer by the screensavers' own code, some of them faster than real time; each
+screensaver's page has a photo from this TV. [tools/preview](tools/preview) draws them while you work on one.
+
 ## Notes from this TV
 
 - TCL's updater can switch disabled TCL apps back on. Compare `pm list packages -d` with the list now and then.
