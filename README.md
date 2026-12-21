@@ -21,7 +21,7 @@ differ between models and firmware versions.
 - 34 packages disabled, nothing uninstalled: [files/disabled-list.txt](files/disabled-list.txt). TCL's firmware
   updater, the TV and input apps, AirPlay, Cast and the Play Store stay.
 - Remote buttons: TV icon opens ORF ON, YouTube opens YouTube, Netflix switches to the Apple TV input, the gear
-  opens Settings from any app. The Netflix and gear mappings are not confirmed on a real remote.
+  opens Settings from any app. All four work on the real remote.
 - A clock screensaver over the wallpaper without banding, part of CleanYourTV since 3.8
   ([cleanyourtv#4934](https://github.com/Gathin23/cleanyourtv/pull/4934)).
 
