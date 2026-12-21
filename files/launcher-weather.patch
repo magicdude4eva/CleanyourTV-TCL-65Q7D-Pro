@@ -1,0 +1,614 @@
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/Config.java b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+index e1e849eb..9bfc072c 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/Config.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+@@ -159,6 +159,8 @@ final class Config {
+     final boolean showStats;
+     /** game_day: the package of an add-on that publishes each team's next game (GameDay); empty = off. */
+     final String gameDay;
++    /** weather_feed: the package of an add-on that publishes the weather (WeatherFeed); empty = off. */
++    final String weatherFeed;
+     /** App library pill after the last Home row (config.xml app_library). */
+     final boolean appLibrary;
+     /** OK directly toggles Home membership in the library (app_library_selection). */
+@@ -297,7 +299,7 @@ final class Config {
+                    String sourcePanelExtra, boolean coocaaSources, String inputAction, List<String> inputSources,
+                    String inputUriScheme, int columns, int rowsBelowDock, boolean animations, boolean advancedEffects,
+                    boolean shamsiDate, String greetingName, boolean moduleCards, boolean reducedMotion, boolean bootToLiveTv, boolean openOnStartChoice, boolean dockTitle, boolean dockRow, boolean topMenu, boolean launcherSettingsButton, boolean reorderButton, boolean showNetworkPill, boolean showInputsPill, boolean iconOnlyButtons, boolean iconOnlyInputs, boolean libraryButton, boolean showLibraryPill, int wifiLabelWidth, boolean alwaysShowNames, boolean wallpaperTrueColor, boolean focusOvershoot, String vpnApp,
+-                   boolean showHomeSettingsShortcut, boolean showStats, String gameDay, boolean appLibrary, boolean appLibrarySelection, boolean libraryOkOpens, boolean uniformTiles, int backgroundColor, int skyIntensity,
++                   boolean showHomeSettingsShortcut, boolean showStats, String gameDay, String weatherFeed, boolean appLibrary, boolean appLibrarySelection, boolean libraryOkOpens, boolean uniformTiles, int backgroundColor, int skyIntensity,
+                    int[] settingsKeycodes, boolean settingsKeyPanel, boolean restoreKeyServices, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
+                    int wallpaperRotationMinutes, int wallpaperDim, int dockOpacity, String wallpaperOrder, boolean overlayApplied,
+                    Festival festival, int[] inputKeycodes, List<String> appKeys, String stockHomeRedirect,
+@@ -370,6 +372,7 @@ final class Config {
+         this.showHomeSettingsShortcut = showHomeSettingsShortcut;
+         this.showStats = showStats;
+         this.gameDay = gameDay;
++        this.weatherFeed = weatherFeed;
+         this.appLibrary = appLibrary;
+         this.appLibrarySelection = appLibrarySelection;
+         this.libraryOkOpens = libraryOkOpens;
+@@ -519,6 +522,7 @@ final class Config {
+         boolean homeSettings = res.getBoolean(R.bool.show_home_settings_shortcut);
+         boolean showStats = res.getBoolean(R.bool.show_stats);
+         String gameDay = res.getString(R.string.game_day).trim();
++        String weatherFeed = res.getString(R.string.weather_feed).trim();
+         boolean library = res.getBoolean(R.bool.app_library);
+         boolean librarySelection = res.getBoolean(R.bool.app_library_selection);
+         boolean libraryOkOpens = res.getBoolean(R.bool.library_ok_opens);
+@@ -639,6 +643,7 @@ final class Config {
+             homeSettings = bool(json, "show_home_settings_shortcut", homeSettings);
+             showStats = bool(json, "show_stats", showStats);
+             gameDay = string(json, "game_day", gameDay);
++            weatherFeed = string(json, "weather_feed", weatherFeed);
+             library = bool(json, "app_library", library);
+             librarySelection = bool(json, "app_library_selection", librarySelection);
+             libraryOkOpens = bool(json, "library_ok_opens", libraryOkOpens);
+@@ -748,7 +753,7 @@ final class Config {
+                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
+                 openOnStartChoice, dockTitle, dockRow, topMenu, launcherSettingsButton, reorderButton, showNetworkPill, showInputsPill,
+                 iconOnlyButtons, iconOnlyInputs, libraryButton, showLibraryPill, wifiLabelWidth, alwaysShowNames, wallpaperTrueColor, focusOvershoot,
+-                vpn, homeSettings, showStats, gameDay, library, librarySelection, libraryOkOpens, uniformTiles, background,
++                vpn, homeSettings, showStats, gameDay, weatherFeed, library, librarySelection, libraryOkOpens, uniformTiles, background,
+                 Math.max(0, Math.min(100, skyIntensity)), settingsKeycodes, settingsKeyPanel, restoreKeyServices, wallpaperEnabled, wallpaper,
+                 wallpapers, rotationMinutes, wallpaperDim, dockOpacity, wallpaperOrder, applied, festival, inputKeycodes, appKeys, stockHomeRedirect,
+                 json == null ? Collections.emptyList() : raceCalendar(json), cinematic, ambientGlow, appGlow, fadeRows,
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/GameDay.java b/launcher/app/src/main/java/com/gathin/tvhome/GameDay.java
+index 8a8212e0..c9db239e 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/GameDay.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/GameDay.java
+@@ -61,17 +61,22 @@ final class GameDay {
+      * {@value #META} meta-data. Naming the package is the owner's opt-in.
+      */
+     static GameDay create(Context ctx, String pkg, Handler main, Runnable onChange) {
++        Uri feed = feed(ctx, pkg, META);
++        return feed == null ? null : new GameDay(ctx, feed.buildUpon().appendPath("turns").build(), main, onChange);
++    }
++
++    /** The root of the provider the package names in a {@code meta} meta-data; null as in {@link #create}. */
++    static Uri feed(Context ctx, String pkg, String meta) {
+         if (pkg == null || pkg.trim().isEmpty()) return null;
+         try {
+             PackageManager pm = ctx.getPackageManager();
+             ApplicationInfo info = pm.getApplicationInfo(pkg.trim(), PackageManager.GET_META_DATA);
+-            String authority = info.metaData == null ? null : info.metaData.getString(META);
++            String authority = info.metaData == null ? null : info.metaData.getString(meta);
+             if (authority == null || authority.trim().isEmpty()) return null;
+             // The provider must be the named package's own, not another app's that claims the authority.
+             ProviderInfo provider = pm.resolveContentProvider(authority.trim(), 0);
+             if (provider == null || !pkg.trim().equals(provider.packageName)) return null;
+-            Uri uri = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(authority.trim()).appendPath("turns").build();
+-            return new GameDay(ctx, uri, main, onChange);
++            return new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(authority.trim()).build();
+         } catch (PackageManager.NameNotFoundException e) {
+             return null;
+         }
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+index 67370160..238b77cc 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java
+@@ -202,6 +202,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+     private TextView raceKicker, raceHeadline, raceSessions, raceWhen;
+     /** game_day: each team's next game from an add-on, rotating in the race panel; null when the key is off. */
+     private GameDay gameDay;
++    /** weather_feed: the weather from an add-on, under the top-right buttons; null when the key is off. */
++    private WeatherFeed weatherFeed;
++    private WeatherView weatherView;
++    private boolean weatherAway;
+     private View raceBar;
+     private LinearLayout racePager;
+     private long rotationStart;
+@@ -598,6 +602,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         raceBar = findViewById(R.id.raceBar);
+         racePager = findViewById(R.id.racePager);
+         gameDay = GameDay.create(this, cfg.gameDay, handler, this::updatePanel);
++        weatherFeed = WeatherFeed.create(this, cfg.weatherFeed, handler, () -> weatherView.show(weatherFeed.cells()));
++        if (weatherFeed != null) {
++            weatherView = new WeatherView(this);
++            root.addView(weatherView, weatherView.underButtons());
++        }
+         // The rotation runs on the clock that never jumps: setting the TV's time must not stall or stretch a turn.
+         rotationStart = SystemClock.elapsedRealtime();
+         showStats = cfg.showStats;
+@@ -770,9 +779,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+             @Override
+             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+-                if (wallpaperPlayer == null) return;
+-                wallpaperPlayer.scrolledAway(rv.canScrollVertically(-1)
+-                        && rv.computeVerticalScrollOffset() > captionScrollSlop);
++                boolean away = rv.canScrollVertically(-1) && rv.computeVerticalScrollOffset() > captionScrollSlop;
++                if (weatherView != null && away != weatherAway) {
++                    weatherAway = away;
++                    weatherView.animate().cancel();
++                    weatherView.animate().alpha(away ? 0f : 1f).setDuration(away ? 150 : 300).start();
++                }
++                if (wallpaperPlayer != null) wallpaperPlayer.scrolledAway(away);
+             }
+         });
+ 
+@@ -1175,6 +1188,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         }
+         if (showStats) startStats();
+         if (gameDay != null) gameDay.start();
++        if (weatherFeed != null) weatherFeed.start();
+         sky.update();
+         wallpaperPlayer.start();
+         handler.postDelayed(minuteTick, MINUTE_MS);
+@@ -1361,6 +1375,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         startPending = null;   // leaving Home before the network came back: the boot's app stays closed
+         stopStats();
+         if (gameDay != null) gameDay.stop();
++        if (weatherFeed != null) weatherFeed.stop();
+         handler.removeCallbacks(turnTick);
+         if (lamp != null) lamp.stop();
+         cancelPendingFocusScroll();
+@@ -1444,6 +1459,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
+         RemoteKeys.release(this);
+         cancelHoldOk();
+         if (gameDay != null) gameDay.shutdown();
++        if (weatherFeed != null) weatherFeed.shutdown();
+         unregisterReceiver(packageReceiver);
+         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
+         if (waitingForStorage) {
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/WallpaperPlayer.java b/launcher/app/src/main/java/com/gathin/tvhome/WallpaperPlayer.java
+index 1d52a51c..340268a6 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/WallpaperPlayer.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/WallpaperPlayer.java
+@@ -90,7 +90,8 @@ final class WallpaperPlayer {
+         image = new ImageView(context);
+         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+-        names = config.wallpaperCaptions && config.wallpaperEnabled && !files.isEmpty()
++        // weather_feed takes the same place under the buttons, so the names give way to it.
++        names = config.wallpaperCaptions && config.weatherFeed.trim().isEmpty() && config.wallpaperEnabled && !files.isEmpty()
+                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
+         caption = names.isEmpty() ? null : makeCaption(context, root);
+         if (config.wallpaperEnabled && !files.isEmpty()) {
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/WeatherFeed.java b/launcher/app/src/main/java/com/gathin/tvhome/WeatherFeed.java
+new file mode 100644
+index 00000000..6cf97f0d
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/WeatherFeed.java
+@@ -0,0 +1,182 @@
++package com.gathin.tvhome;
++
++import android.content.Context;
++import android.database.ContentObserver;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Handler;
++import android.os.SystemClock;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.RejectedExecutionException;
++
++/**
++ * weather_feed (config.xml or a theme): the weather now and the next two days, from an add-on such as Weather, for
++ * {@link WeatherView}. The launcher only reads what the add-on publishes and stays offline, as with game_day. After
++ * the weather-feed fork by lukumaki.
++ */
++final class WeatherFeed {
++    static final String META = "com.gathin.tvhome.weather";
++    /** Read again this often while Home is on screen; coming back Home sooner shows what is there. */
++    static final long EVERY_MS = 30 * 60_000L;
++    /** The first retry when there is nothing yet (no network after a boot, no city chosen); each next one waits twice as long. */
++    static final long RETRY_MS = 60_000L;
++    /** A reading this old goes when the add-on has no newer one. */
++    static final long MAX_AGE_MS = 3 * 60 * 60_000L;
++    /** Days after today. */
++    static final int DAYS = 2;
++
++    /** One column: "now" (name null) or a day, its sky as a WMO code and in words, and its temperatures. */
++    static final class Cell {
++        final String name, sky, degrees;
++        final int code;
++        final boolean day;
++
++        Cell(String name, String sky, int code, boolean day, String degrees) {
++            this.name = name;
++            this.sky = sky == null ? "" : sky;
++            this.code = code;
++            this.day = day;
++            this.degrees = degrees;
++        }
++    }
++
++    private final Context ctx;
++    private final Uri feed;
++    private final Handler main;
++    private final Runnable onChange;
++    private final ExecutorService io = Executors.newSingleThreadExecutor();
++    private final Runnable again = this::read;
++    private final ContentObserver observer;
++    private boolean running;
++    private List<Cell> cells = Collections.emptyList();
++    private long readAt;
++    private int misses;
++
++    private WeatherFeed(Context ctx, Uri feed, Handler main, Runnable changed) {
++        this.ctx = ctx;
++        this.feed = feed;
++        this.main = main;
++        this.onChange = changed;
++        // Another city was chosen in the add-on: what is shown is no longer it.
++        observer = new ContentObserver(main) {
++            @Override
++            public void onChange(boolean selfChange) {
++                cells = Collections.emptyList();
++                misses = 0;
++                changed.run();
++                if (running) read();
++            }
++        };
++        try {
++            ctx.getContentResolver().registerContentObserver(feed, true, observer);
++        } catch (SecurityException e) {
++            // No provider to watch: the timed reads still run.
++        }
++    }
++
++    /** Null when the key is empty, the package is not installed, or it names no provider of its own in a {@value #META} meta-data. */
++    static WeatherFeed create(Context ctx, String pkg, Handler main, Runnable onChange) {
++        Uri feed = GameDay.feed(ctx, pkg, META);
++        return feed == null ? null : new WeatherFeed(ctx, feed, main, onChange);
++    }
++
++    /** Home is on screen: read now, or when the last reading is due. */
++    void start() {
++        running = true;
++        main.removeCallbacks(again);
++        long age = SystemClock.elapsedRealtime() - readAt;
++        if (cells.isEmpty() || age >= EVERY_MS) read();
++        else main.postDelayed(again, EVERY_MS - age);
++    }
++
++    /** Home is off screen: nothing runs until it is back. */
++    void stop() {
++        running = false;
++        main.removeCallbacks(again);
++    }
++
++    void shutdown() {
++        stop();
++        ctx.getContentResolver().unregisterContentObserver(observer);
++        io.shutdownNow();
++    }
++
++    /** Now, then up to {@link #DAYS} days; empty while there is nothing to show. */
++    List<Cell> cells() {
++        return cells;
++    }
++
++    /** Off the main thread, as the add-on may go online to answer; then {@link #show} on it. */
++    private void read() {
++        main.removeCallbacks(again);
++        try {
++            io.execute(() -> {
++                List<Cell> out = new ArrayList<>();
++                try (Cursor c = query("now")) {
++                    if (c != null && c.moveToFirst()) {
++                        out.add(new Cell(null, text(c, "condition"), (int) number(c, "code"), number(c, "is_day") != 0,
++                                degrees(number(c, "temp_c"))));
++                    }
++                } catch (RuntimeException gone) {
++                    // Uninstalled, crashed mid-query or a column is missing: the same as no reading.
++                }
++                if (!out.isEmpty()) {
++                    try (Cursor c = query("days")) {
++                        while (c != null && out.size() <= DAYS && c.moveToNext()) {
++                            out.add(new Cell(text(c, "day"), text(c, "condition"), (int) number(c, "code"), true,
++                                    degrees(number(c, "min_c")) + "/" + degrees(number(c, "max_c"))));
++                        }
++                    } catch (RuntimeException gone) {
++                        // The weather now is worth showing without the days.
++                    }
++                }
++                main.post(() -> show(out));
++            });
++        } catch (RejectedExecutionException shutDown) {
++            // Home is being destroyed.
++        }
++    }
++
++    private Cursor query(String path) {
++        return ctx.getContentResolver().query(feed.buildUpon().appendPath(path).build(), null, null, null, null);
++    }
++
++    private static String text(Cursor c, String column) {
++        String s = c.getString(c.getColumnIndexOrThrow(column));
++        return s == null ? "" : s;
++    }
++
++    private static double number(Cursor c, String column) {
++        int i = c.getColumnIndexOrThrow(column);
++        if (c.isNull(i)) throw new IllegalArgumentException(column);
++        return c.getDouble(i);
++    }
++
++    private void show(List<Cell> read) {
++        long now = SystemClock.elapsedRealtime();
++        if (!read.isEmpty()) {
++            cells = read;
++            readAt = now;
++            misses = 0;
++        } else {
++            if (now - readAt >= MAX_AGE_MS) cells = Collections.emptyList();
++            misses++;
++        }
++        onChange.run();
++        if (running) main.postDelayed(again, delay(misses));
++    }
++
++    /** {@link #EVERY_MS} after a reading; after a miss {@link #RETRY_MS}, doubling up to that. */
++    static long delay(int misses) {
++        return misses == 0 ? EVERY_MS : Math.min(EVERY_MS, RETRY_MS << Math.min(misses - 1, 5));
++    }
++
++    static String degrees(double celsius) {
++        return Math.round(celsius) + "°";
++    }
++}
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/WeatherView.java b/launcher/app/src/main/java/com/gathin/tvhome/WeatherView.java
+new file mode 100644
+index 00000000..7b0532aa
+--- /dev/null
++++ b/launcher/app/src/main/java/com/gathin/tvhome/WeatherView.java
+@@ -0,0 +1,199 @@
++package com.gathin.tvhome;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.icu.text.RelativeDateTimeFormatter;
++import android.view.Gravity;
++import android.view.View;
++import android.widget.FrameLayout;
++
++import java.util.Collections;
++import java.util.List;
++
++/**
++ * weather_feed: a small panel under the top-right buttons with a column each for now and the next two days: the name,
++ * a line icon for the sky and the temperatures. Never focusable, and gone while there is no reading.
++ */
++final class WeatherView extends View {
++    static final int CLEAR = 0, PARTLY = 1, CLOUD = 2, FOG = 3, DRIZZLE = 4, RAIN = 5, SNOW = 6, THUNDER = 7;
++
++    /** In dp: a column, the panel's height and side padding, and the icon. */
++    private static final int COLUMN = 62, HEIGHT = 76, SIDE = 6, ICON = 26;
++    private static final int PANEL = 0x66140F14, EDGE = 0x33FFFFFF, NAME = 0xCCFFFFFF, INK = 0xFFFFFFFF, LINE = 0xFFF5B79A;
++
++    private final float dp;
++    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
++            label = new Paint(Paint.ANTI_ALIAS_FLAG), degrees = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path cloud = new Path(), moon = new Path(), bolt = new Path();
++    private List<WeatherFeed.Cell> cells = Collections.emptyList();
++
++    WeatherView(Context ctx) {
++        super(ctx);
++        dp = getResources().getDisplayMetrics().density;
++        line.setStyle(Paint.Style.STROKE);
++        line.setStrokeCap(Paint.Cap.ROUND);
++        line.setStrokeJoin(Paint.Join.ROUND);
++        label.setTextAlign(Paint.Align.CENTER);
++        label.setTextSize(12 * dp);
++        label.setColor(NAME);
++        degrees.setTextAlign(Paint.Align.CENTER);
++        degrees.setTextSize(14 * dp);
++        degrees.setColor(INK);
++        try {
++            label.setTypeface(UiFont.get(ctx, R.string.font_regular));
++            degrees.setTypeface(UiFont.get(ctx, R.string.font_medium));
++        } catch (Exception ignored) {
++            // the system font is fine
++        }
++        // In a 24 x 24 box: three circles on a flat base, merged into one outline.
++        cloud.addCircle(11f, 9f, 5f, Path.Direction.CW);
++        join(cloud, 6.5f, 11.5f, 3.5f);
++        join(cloud, 17f, 11f, 4f);
++        Path base = new Path();
++        base.addRect(6.5f, 10f, 17f, 15f, Path.Direction.CW);
++        cloud.op(base, Path.Op.UNION);
++        moon.addCircle(12f, 12f, 7.5f, Path.Direction.CW);
++        Path bite = new Path();
++        bite.addCircle(16f, 9f, 6.5f, Path.Direction.CW);
++        moon.op(bite, Path.Op.DIFFERENCE);
++        bolt.moveTo(12.5f, 15f);
++        bolt.lineTo(10f, 18.7f);
++        bolt.lineTo(13.4f, 18.7f);
++        bolt.lineTo(11f, 22.5f);
++        setFocusable(false);
++        setVisibility(GONE);
++    }
++
++    private static void join(Path path, float x, float y, float r) {
++        Path circle = new Path();
++        circle.addCircle(x, y, r, Path.Direction.CW);
++        path.op(circle, Path.Op.UNION);
++    }
++
++    /** Right-aligned with the top buttons, a gap below them. */
++    FrameLayout.LayoutParams underButtons() {
++        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
++                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
++        at.topMargin = Math.round(116 * dp);
++        at.setMarginEnd(Math.round(56 * dp));
++        return at;
++    }
++
++    void show(List<WeatherFeed.Cell> next) {
++        cells = next;
++        StringBuilder spoken = new StringBuilder();
++        for (WeatherFeed.Cell c : next) spoken.append(name(c)).append(' ').append(c.sky).append(' ').append(c.degrees).append(". ");
++        setContentDescription(spoken);
++        setVisibility(next.isEmpty() ? GONE : VISIBLE);
++        requestLayout();
++        invalidate();
++    }
++
++    /** The day's name, or "Now" in the launcher's language, which Android's own date words have. */
++    private static String name(WeatherFeed.Cell c) {
++        if (c.name != null) return c.name;
++        String now = RelativeDateTimeFormatter.getInstance().format(RelativeDateTimeFormatter.Direction.PLAIN,
++                RelativeDateTimeFormatter.AbsoluteUnit.NOW);
++        return now.isEmpty() ? now : now.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + now.substring(1);
++    }
++
++    /** The icon for a WMO weather code. */
++    static int kind(int code) {
++        if (code <= 1) return CLEAR;
++        if (code == 2) return PARTLY;
++        if (code == 3) return CLOUD;
++        if (code <= 48) return FOG;
++        if (code <= 57) return DRIZZLE;
++        if (code <= 67) return RAIN;
++        if (code <= 77) return SNOW;
++        if (code <= 82) return RAIN;
++        if (code <= 86) return SNOW;
++        return THUNDER;
++    }
++
++    @Override
++    protected void onMeasure(int widthSpec, int heightSpec) {
++        setMeasuredDimension(Math.round((cells.size() * COLUMN + 2 * SIDE) * dp), Math.round(HEIGHT * dp));
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        float w = getWidth(), h = getHeight(), hair = dp / 2;
++        fill.setColor(PANEL);
++        canvas.drawRoundRect(0, 0, w, h, 16 * dp, 16 * dp, fill);
++        line.setStrokeWidth(dp);
++        line.setColor(EDGE);
++        canvas.drawRoundRect(hair, hair, w - hair, h - hair, 16 * dp, 16 * dp, line);
++        for (int i = 0; i < cells.size(); i++) {
++            WeatherFeed.Cell c = cells.get(i);
++            float x = (SIDE + COLUMN * (i + 0.5f)) * dp;
++            canvas.drawText(name(c), x, 18 * dp, label);
++            canvas.drawText(c.degrees, x, 66 * dp, degrees);
++            canvas.save();
++            canvas.translate(x - ICON * dp / 2, 23 * dp);
++            canvas.scale(ICON * dp / 24, ICON * dp / 24);
++            line.setStrokeWidth(1.5f);
++            line.setColor(LINE);
++            icon(canvas, kind(c.code), c.day);
++            canvas.restore();
++        }
++    }
++
++    private void icon(Canvas canvas, int kind, boolean day) {
++        if (kind == CLEAR) {
++            if (day) sun(canvas, 12f, 12f, 4.2f);
++            else canvas.drawPath(moon, line);
++            return;
++        }
++        if (kind == PARTLY) {
++            // The sun, or the moon, looks out from behind a lower cloud, which hides the rest of it.
++            canvas.save();
++            canvas.translate(0f, 5f);
++            canvas.clipOutPath(cloud);
++            canvas.translate(0f, -5f);
++            if (day) sun(canvas, 17f, 7f, 3.2f);
++            else canvas.drawCircle(17f, 7.5f, 3.8f, line);
++            canvas.restore();
++        }
++        canvas.save();
++        canvas.translate(0f, kind == PARTLY ? 5f : kind == CLOUD ? 2.5f : 0f);
++        canvas.drawPath(cloud, line);
++        canvas.restore();
++        switch (kind) {
++            case FOG:
++                canvas.drawLine(5f, 18.2f, 19f, 18.2f, line);
++                canvas.drawLine(8f, 21.4f, 16f, 21.4f, line);
++                break;
++            case DRIZZLE:
++                for (int i = 0; i < 3; i++) canvas.drawLine(8f + 4 * i, 18f + i % 2 * 1.8f, 8f + 4 * i, 19.2f + i % 2 * 1.8f, line);
++                break;
++            case RAIN:
++                for (int i = 0; i < 3; i++) canvas.drawLine(8.6f + 4 * i, 17.8f, 7.2f + 4 * i, 21.8f, line);
++                break;
++            case SNOW:
++                for (int i = 0; i < 3; i++) canvas.drawPoint(8f + 4 * i, 18.6f + i % 2 * 2.6f, dot());
++                break;
++            case THUNDER:
++                canvas.drawPath(bolt, line);
++                break;
++            default:
++                break;
++        }
++    }
++
++    private Paint dot() {
++        line.setStrokeWidth(2.4f);
++        return line;
++    }
++
++    private void sun(Canvas canvas, float x, float y, float r) {
++        canvas.drawCircle(x, y, r, line);
++        for (int i = 0; i < 8; i++) {
++            double a = Math.PI * i / 4;
++            float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
++            canvas.drawLine(x + cos * (r + 2.4f), y + sin * (r + 2.4f), x + cos * (r + 4f), y + sin * (r + 4f), line);
++        }
++    }
++}
+diff --git a/launcher/app/src/main/res/values/config.xml b/launcher/app/src/main/res/values/config.xml
+index 1ee0961e..27e1b288 100644
+--- a/launcher/app/src/main/res/values/config.xml
++++ b/launcher/app/src/main/res/values/config.xml
+@@ -513,6 +513,12 @@
+          online. A theme can set "game_day". -->
+     <string name="game_day" translatable="false"></string>
+ 
++    <!-- The weather now and the next two days as three small icons with their temperatures, under the top-right buttons: the package of an add-on that
++         publishes them (the Weather add-on: io.github.sumyabazar1.weather). It takes the place of wallpaper_captions.
++         Empty = off: nothing is read. The launcher only reads what the add-on publishes and never goes online.
++         A theme can set "weather_feed". -->
++    <string name="weather_feed" translatable="false"></string>
++
+     <!-- Time-of-day backdrop behind everything: a dark gradient that follows the clock, with a warm
+          horizon glow around sunrise and sunset. 0 keeps the plain background (the default); 1 to 100
+          sets its opacity. Around 60 reads clearly without hiding a wallpaper. Can also be set with
+diff --git a/launcher/app/src/test/java/com/gathin/tvhome/WeatherFeedTest.java b/launcher/app/src/test/java/com/gathin/tvhome/WeatherFeedTest.java
+new file mode 100644
+index 00000000..3cdafda2
+--- /dev/null
++++ b/launcher/app/src/test/java/com/gathin/tvhome/WeatherFeedTest.java
+@@ -0,0 +1,31 @@
++package com.gathin.tvhome;
++
++import static org.junit.Assert.assertEquals;
++
++import org.junit.Test;
++
++public class WeatherFeedTest {
++    private static final long MIN = 60_000L;
++
++    @Test public void degreesAreWhole() {
++        assertEquals("8°", WeatherFeed.degrees(8.4));
++        assertEquals("-2°", WeatherFeed.degrees(-2.4));
++        assertEquals("0°", WeatherFeed.degrees(-0.3));
++    }
++
++    @Test public void missesWaitLongerUpToTheNormalPace() {
++        assertEquals(30 * MIN, WeatherFeed.delay(0));
++        assertEquals(MIN, WeatherFeed.delay(1));
++        assertEquals(16 * MIN, WeatherFeed.delay(5));
++        assertEquals(30 * MIN, WeatherFeed.delay(6));
++        assertEquals(30 * MIN, WeatherFeed.delay(1000));
++    }
++
++    @Test public void everyOpenMeteoCodeHasItsIcon() {
++        int[][] kinds = {
++                {WeatherView.CLEAR, 0, 1}, {WeatherView.PARTLY, 2}, {WeatherView.CLOUD, 3}, {WeatherView.FOG, 45, 48},
++                {WeatherView.DRIZZLE, 51, 53, 55, 56, 57}, {WeatherView.RAIN, 61, 63, 65, 66, 67, 80, 81, 82},
++                {WeatherView.SNOW, 71, 73, 75, 77, 85, 86}, {WeatherView.THUNDER, 95, 96, 99}};
++        for (int[] row : kinds) for (int i = 1; i < row.length; i++) assertEquals("code " + row[i], row[0], WeatherView.kind(row[i]));
++    }
++}

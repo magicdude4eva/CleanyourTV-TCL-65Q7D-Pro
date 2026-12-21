@@ -10,7 +10,7 @@ https://github.com/magicdude4eva/CleanyourTV-TCL-65Q7D-Pro, using https://github
 for the tools and the launcher.
 
 Before you change anything:
-1. Clone both repositories. Check out commit e63c7208 of cleanyourtv. Read its AGENTS.md and PROMPT.md and
+1. Clone both repositories. Check out tag v3.8.0 of cleanyourtv. Read its AGENTS.md and PROMPT.md and
    follow their safety rules: disable, never uninstall; back up first; never disable Android core packages;
    keep the stock launcher until the new one is confirmed as Home; never start factory or test apps.
 2. Ask me for the TV's IP address. Connect over ADB and tell me when to accept the prompt on the TV.
@@ -27,6 +27,8 @@ Then ask me:
   put mine into the launcher config and the theme. Do not copy the reference ids blindly.
 - What the remote's TV-icon, YouTube, Netflix and gear buttons should do. Say that the key helper can make a
   held volume key step once per press, and that `volume_pauses_filter` works around it.
+- Whether I want the weather on Home. It needs the patched Weather add-on, which sends my city to Open-Meteo; I
+  choose the city on the TV. If not, leave out both weather patches and `weather_feed` in the theme.
 - Whether I want the menu click sound off.
 
 Apply it (scripts/apply.sh shows the order), disable in small batches with a screenshot between them, and check

@@ -3,7 +3,7 @@
   "wallpaper": true,
   "wallpaper_rotation_minutes": 15,
   "wallpaper_order": "sequential",
-  "wallpaper_captions": true,
+  "wallpaper_captions": false,
   "wallpaper_moods": {
     "morning": [
       "01-first-light.jpg",
@@ -49,16 +49,19 @@
     "com.tcl.guard",
     "com.tcl.exhibit",
     "com.tcl.ocean.instructions",
-    "com.tcl.t_solo"
+    "com.tcl.t_solo",
+    "io.github.sumyabazar1.weather"
   ],
   "wallpaper_true_color": true,
   "app_keys": [
     "4001:com.nousguide.android.orftvthek",
     "190:com.google.android.youtube.tv",
-    "4062:input:com.tcl.tvinput/.TvPassThroughService/HDMI100004"
+    "4062:input:com.tcl.tvinput/.TvPassThroughService/HDMI100004",
+    "83:settings"
   ],
   "volume_pauses_filter": true,
   "settings_key_keycodes": [
     83
-  ]
+  ],
+  "weather_feed": "io.github.sumyabazar1.weather"
 }

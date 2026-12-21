@@ -3,7 +3,7 @@
 A debloated Google TV with a plain home screen of four tiles, set up with Claude Code and
 [CleanYourTV](https://github.com/Gathin23/cleanyourtv) by Gathin.
 
-![Home screen with four tiles: Apple TV, YouTube, ORF ON and Xbox](docs/home.png)
+![Home screen with the weather at the top right and four tiles: Apple TV, YouTube, ORF ON and Xbox](docs/home.png)
 
 This is a record of one TV, shared as a reference. Use it at your own risk: package names and input ids can
 differ between models and firmware versions.
@@ -12,18 +12,18 @@ differ between models and firmware versions.
 |---|---|
 | TV | TCL 65Q7D Pro (`G08_4K_GB`), Google TV 14 |
 | Firmware | `UTT2.250416.001 AU02` |
-| CleanYourTV | 3.7, commit `e63c7208` |
+| CleanYourTV | 3.8, tag `v3.8.0` |
 
 ## What you get
 
 - Home screen with Apple TV (HDMI 1), YouTube, ORF ON and Xbox (HDMI 2), ridgelines wallpapers in true colour.
+- The weather on Home: now and the next two days, with icons and temperatures ([how it works](#the-weather-on-home)).
 - 34 packages disabled, nothing uninstalled: [files/disabled-list.txt](files/disabled-list.txt). TCL's firmware
   updater, the TV and input apps, AirPlay, Cast and the Play Store stay.
 - Remote buttons: TV icon opens ORF ON, YouTube opens YouTube, Netflix switches to the Apple TV input, the gear
-  opens Settings. The Netflix and gear mappings are not confirmed on a real remote.
-- A clock screensaver over the wallpaper without banding
-  ([launcher-clockscene.patch](files/launcher-clockscene.patch), sent upstream as
-  [cleanyourtv#4934](https://github.com/Gathin23/cleanyourtv/pull/4934)).
+  opens Settings from any app. The Netflix and gear mappings are not confirmed on a real remote.
+- A clock screensaver over the wallpaper without banding, part of CleanYourTV since 3.8
+  ([cleanyourtv#4934](https://github.com/Gathin23/cleanyourtv/pull/4934)).
 
 ## 1. Turn on debugging on the TV
 
@@ -51,7 +51,7 @@ steps that were run one by one on this TV; they have not been run end to end as 
 
 ```bash
 git clone https://github.com/Gathin23/cleanyourtv
-git -C cleanyourtv checkout e63c7208
+git -C cleanyourtv checkout v3.8.0
 git clone https://github.com/magicdude4eva/CleanyourTV-TCL-65Q7D-Pro tcl
 TV_HOST=<tv ip> tcl/scripts/apply.sh cleanyourtv
 ```
@@ -68,9 +68,25 @@ Before you run them, change what is personal to this setup:
 |---|---|
 | Dock apps, tile names and artwork | `dock_apps` in the theme config; `app_labels`, `app_banners` in the launcher patch |
 | HDMI inputs (`HDMI100004`, `HDMI200008`) | `launch_actions` in the launcher patch and `app_keys` in the theme config. Read yours with `dumpsys tv_input` |
+| Weather | The city, chosen on the TV when `apply.sh` ends. Without the weather: leave out the two weather patches and step 4 in `apply.sh`, and `weather_feed` in the theme config |
 | Remote buttons | `app_keys`, `settings_key_keycodes` in the theme config |
 
 The Xbox tile uses the Settings app's slot, so Settings is reached with the gear icon at the top of Home.
+
+## The weather on Home
+
+CleanYourTV 3.8 can't show the weather on Home, so this setup adds two patches for `v3.8.0`:
+
+- [launcher-weather.patch](files/launcher-weather.patch) adds a `weather_feed` key to the launcher. Home shows now and
+  the next two days under the top-right buttons, in place of the wallpaper's name. The launcher stays offline and only
+  reads what the add-on gives it.
+- [weather-addon.patch](files/weather-addon.patch) lets CleanYourTV's Weather add-on share its forecast. It asks
+  [Open-Meteo](https://open-meteo.com/) at most every 30 minutes while Home is on screen, and Open-Meteo sees the
+  city's coordinates and your IP address. Other apps on the TV can read the forecast, but not the city.
+
+The theme hides the add-on's tile. To change the city later, turn on debugging and run
+`TV_HOST=<tv ip> tools/venv/bin/python tools/tv.py 'am start -n io.github.sumyabazar1.weather/.WeatherActivity'` in the
+CleanYourTV clone.
 
 ## Notes from this TV
 
@@ -83,7 +99,8 @@ The Xbox tile uses the Settings app's slot, so Settings is reached with the gear
 
 ## Credits and licence
 
-MIT, see [LICENSE](LICENSE). The launcher, tools and wallpapers are CleanYourTV's (wallpaper credits are in
+MIT, see [LICENSE](LICENSE). The Weather add-on is by [Sumyabazar1](https://github.com/Sumyabazar1); sharing its
+forecast with Home builds on the weather-feed fork by [lukumaki](https://github.com/lukumaki/cleanyourtv/tree/weather-feed). The launcher, tools and wallpapers are CleanYourTV's (wallpaper credits are in
 its `themes/ridgelines/CREDITS.md`). The Apple TV and Xbox icons come from
 [Simple Icons](https://simpleicons.org); the names and logos are trademarks of Apple and Microsoft. This
 project is not affiliated with TCL, Google, Apple or Microsoft.
