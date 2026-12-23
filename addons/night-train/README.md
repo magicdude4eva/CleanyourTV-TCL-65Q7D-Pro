@@ -6,6 +6,10 @@ The view from a sleeping car on its way round Austria, for as long as you leave 
 
 The picture runs through the hours in seconds; on the TV the train takes an hour from stop to stop.
 
+The film, 85 seconds with music (the screensaver itself is silent):
+
+https://github.com/user-attachments/assets/f9c2a2af-fc5c-47a2-946c-459a0bbdec96
+
 - **The clock runs it.** The light follows the real sunrise and sunset of the season at about 47.5° north, and winter
   brings snow to the ground. The Moon has its real phase.
 - **On the hour the train stands at a stop** whose platform clock shows the time, with the landmarks of the place in the
